@@ -5,10 +5,12 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import uuid
 from pathlib import Path
 
 os.environ["SEQUENCES_HOME"] = ""
+os.environ["SEQUENCE_RESOURCES"] = "off"
 
 from sequence import runner
 
@@ -234,10 +236,11 @@ class TestApprovalAndResume(RunnerCase):
     def test_resume_after_block_continues_from_failed_step(self):
         sc = happy()
         sc["build"] = [{"commit": False}] * 8 + sc["build"]
-        self.assertEqual(self.run_sequence(sc), "blocked")
-        self.seq["steps"][1]["loop"]["max_iterations"] = 9
-        with contextlib.redirect_stdout(io.StringIO()):
-            status = runner.execute(self.seq, self.state, self.run_dir, runner.find_claude(), lambda _: "y")
+        with mock.patch.object(runner, "DEFAULT_SAME_FAILURE_LIMIT", 50):
+            self.assertEqual(self.run_sequence(sc), "blocked")
+            self.seq["steps"][1]["loop"]["max_iterations"] = 9
+            with contextlib.redirect_stdout(io.StringIO()):
+                status = runner.execute(self.seq, self.state, self.run_dir, runner.find_claude(), lambda _: "y")
         self.assertEqual(status, "done")
         self.assertEqual(self.state["steps"]["spec"]["attempts"], 1)
 
@@ -263,9 +266,9 @@ class TestJsonAndSignals(RunnerCase):
         (self.base / "scenario.json").write_text(json.dumps(happy()))
         code, lines = self.cli(["run", "build-app", "make a thing", "--target", str(self.target), "--json"])
         self.assertEqual(code, 3)
-        self.assertEqual([line["event"] for line in lines], ["started", "finished"])
-        self.assertEqual(lines[1]["status"], "awaiting_approval")
-        self.assertEqual(lines[0]["run_dir"], lines[1]["run_dir"])
+        self.assertEqual([line["event"] for line in lines], ["started", "plan", "finished"])
+        self.assertEqual(lines[2]["status"], "awaiting_approval")
+        self.assertEqual(lines[0]["run_dir"], lines[2]["run_dir"])
         code, status = self.cli(["status", lines[0]["run_dir"], "--json"])
         self.assertEqual((code, status[0]["status"], status[0]["exit"]), (0, "awaiting_approval", 3))
 

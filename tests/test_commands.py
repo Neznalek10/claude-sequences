@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 os.environ["SEQUENCES_HOME"] = ""
+os.environ["SEQUENCE_RESOURCES"] = "off"
 
 import yaml  # noqa: E402
 
@@ -130,8 +131,8 @@ class TestRunStep(CommandCase):
     def test_json_output_and_status_for_a_command_run(self):
         self.assertEqual(self.run_seq([{"id": "hi", "run": "true"}], extra=["--json"]), 0)
         events = [json.loads(line) for line in self.out.splitlines()]
-        self.assertEqual([e["event"] for e in events], ["started", "finished"])
-        self.assertEqual(events[1]["status"], "done")
+        self.assertEqual([e["event"] for e in events], ["started", "plan", "finished"])
+        self.assertEqual(events[2]["status"], "done")
 
 
 class TestPythonStep(CommandCase):
@@ -370,7 +371,7 @@ class TestValidationAndListing(CommandCase):
 
     def test_readme_example_is_a_valid_sequence(self):
         import re
-        readme = (runner.REPO / "README.md").read_text()
+        readme = (runner.REPO / "docs" / "REFERENCE.md").read_text()
         section = readme.split("## Command and code steps")[1].split("\n## ")[0]
         example = re.search(r"```yaml\n(.*?)```", section, re.S).group(1)
         runner.validate(yaml.safe_load(example))

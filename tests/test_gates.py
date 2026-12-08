@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 
 os.environ["SEQUENCES_HOME"] = ""
+os.environ["SEQUENCE_RESOURCES"] = "off"
 
 from sequence import gates
 from sequence.gates import Ctx

@@ -64,8 +64,10 @@ def g_skill_used(ctx: Ctx, _=None):
     token = skill_marker(ctx.skill)
     log = ctx.run_dir / "changelog.md"
     line = f"{token} step={ctx.step_id} attempt={ctx.attempt}"
-    ok = log.is_file() and line in log.read_text()
-    return ok, f"skill {ctx.skill} not used: changelog.md has no line `{token} step={ctx.step_id} attempt={ctx.attempt}`"
+    mark = ctx.run_dir / "marks" / f"{ctx.step_id}-{ctx.attempt}.txt"
+    ok = (log.is_file() and line in log.read_text()) or (mark.is_file() and line in mark.read_text())
+    return ok, (f"skill {ctx.skill} not used: the line `{line}` is in neither changelog.md nor "
+                f"marks/{ctx.step_id}-{ctx.attempt}.txt. Create that new file with the Write tool and put the line in it")
 
 
 def g_features_schema(ctx: Ctx, _=None):

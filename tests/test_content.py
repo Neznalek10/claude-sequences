@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 os.environ["SEQUENCES_HOME"] = ""
+os.environ["SEQUENCE_RESOURCES"] = "off"
 
 from sequence import content, runner  # noqa: E402
 from test_runner import FAKE, happy  # noqa: E402
